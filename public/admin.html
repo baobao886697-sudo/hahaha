@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TPS Helper 管理后台</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    /* 【v7.0.0 新增】科技风格背景 */
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+      background: #0a0a1a; 
+      min-height: 100vh;
+      position: relative;
+    }
+    
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url('images/tech-bg-alt.jpg') center center / cover no-repeat;
+      opacity: 0.95;
+      z-index: -1;
+      pointer-events: none;
+    }
+    
+    .header { background: linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.9) 100%); color: white; padding: 20px; backdrop-filter: blur(10px); }
+    .header h1 { font-size: 24px; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab { padding: 10px 20px; background: rgba(255,255,255,0.85); border: none; border-radius: 8px; cursor: pointer; transition: all 0.3s; }
+    .tab:hover, .tab.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .panel { display: none; background: rgba(10,10,26,0.75); border-radius: 12px; padding: 20px; box-shadow: 0 2px 20px rgba(0,0,0,0.3); backdrop-filter: blur(8px); }
+    .panel.active { display: block; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4); }
+    .stat-card h3 { font-size: 28px; }
+    .toolbar { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
+    .toolbar input, .toolbar select { padding: 8px 12px; border: 1px solid rgba(102,126,234,0.5); border-radius: 6px; background: rgba(255,255,255,0.9); }
+    .btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .btn-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
+    .btn-danger { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; }
+    .btn-warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; }
+    .btn-info { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; }
+    .btn-secondary { background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%); color: white; }
+    .btn-sm { padding: 4px 8px; font-size: 12px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.15); color: #e0e0e0; }
+    th { background: rgba(102,126,234,0.3); font-weight: 600; color: #fff; }
+    .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+    .status-approved { background: #d1fae5; color: #065f46; }
+    .status-disabled { background: #fee2e2; color: #991b1b; }
+    .status-locked { background: #fecaca; color: #7f1d1d; }
+    .mode-tag { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    .mode-normal { background: linear-gradient(135deg, #10b981, #3b82f6); color: white; }
+    .mode-guest { background: linear-gradient(135deg, #f59e0b, #ef4444); color: white; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+    .modal.show { display: flex; }
+    .modal-content { background: white; padding: 25px; border-radius: 12px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 5px; font-weight: 500; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+    .batch-bar { background: rgba(102, 126, 234, 0.2); padding: 15px; border-radius: 8px; margin-bottom: 15px; display: none; align-items: center; gap: 15px; flex-wrap: wrap; backdrop-filter: blur(5px); }
+    .batch-bar.show { display: flex; }
+    .line-card { background: rgba(10,10,26,0.6); border-radius: 8px; padding: 15px; margin-bottom: 10px; border: 1px solid rgba(102,126,234,0.3); backdrop-filter: blur(5px); }
+    .line-card h4 { margin-bottom: 10px; color: #e0e0e0; }
+    .line-card .line-info { color: #b0b0b0; margin-bottom: 10px; }
+    .line-card .line-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .progress-bar { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; margin: 10px 0; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); transition: width 0.3s; }
+    .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; border-radius: 26px; transition: .3s; }
+    .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; border-radius: 50%; transition: .3s; }
+    input:checked + .slider { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    input:checked + .slider:before { transform: translateX(24px); }
+    .action-group { display: flex; gap: 4px; flex-wrap: wrap; }
+    .toast { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 8px; color: white; z-index: 9999; animation: slideIn 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+    .toast.success { background: linear-gradient(135deg, #10b981, #059669); }
+    .toast.error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .toast.info { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    
+    /* 【v7.0.0 新增】登录页面样式 */
+    .login-container { 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      min-height: 100vh; 
+      background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3a 100%);
+    }
+    .login-box { 
+      background: rgba(255,255,255,0.95); 
+      padding: 40px; 
+      border-radius: 16px; 
+      box-shadow: 0 10px 40px rgba(102, 126, 234, 0.3); 
+      width: 100%; 
+      max-width: 400px;
+      backdrop-filter: blur(10px);
+    }
+    .login-box h2 { text-align: center; margin-bottom: 30px; color: #374151; }
+    .login-box .form-group input { font-size: 16px; }
+    .login-box .btn { width: 100%; padding: 12px; font-size: 16px; }
+    
+    /* 【v7.0.0 新增】时间显示样式 */
+    .time-display { font-family: 'Courier New', monospace; font-size: 12px; }
+    .time-remaining { color: #059669; font-weight: bold; }
+    .time-expired { color: #dc2626; font-weight: bold; }
+    
+    /* 【v7.0.0 新增】成员列表样式 */
+    .member-list { max-height: 400px; overflow-y: auto; }
+    .member-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #eee; }
+    .member-item:hover { background: #f8f9fa; }
+    .member-info { flex: 1; }
+    .member-actions { display: flex; gap: 8px; }
+    
+    /* 排序按钮样式 */
+    .sort-btn { cursor: pointer; user-select: none; }
+    .sort-btn:hover { color: #667eea; }
+    .sort-btn.active { color: #667eea; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <!-- 【v7.0.0 新增】登录页面 -->
+  <div id="loginPage" class="login-container">
+    <div class="login-box">
+      <h2>🔐 TPS Helper 管理后台</h2>
+      <div class="form-group">
+        <label>管理员密码</label>
+        <input type="password" id="adminPassword" placeholder="请输入管理员密码" onkeypress="if(event.key==='Enter')adminLogin()">
+      </div>
+      <button class="btn btn-primary" onclick="adminLogin()">登 录</button>
+      <p style="text-align:center;margin-top:15px;color:#888;font-size:12px">初始密码: Bao12345678..</p>
+    </div>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="mainApp" style="display:none">
+    <div class="header">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h1>🔐 TPS Helper 管理后台</h1>
+        <div>
+          <button class="btn btn-sm btn-secondary" onclick="showChangePasswordModal()">修改密码</button>
+          <button class="btn btn-sm btn-danger" onclick="adminLogout()" style="margin-left:10px">退出登录</button>
+        </div>
+      </div>
+    </div>
+    <div class="container">
+      <div class="tabs">
+        <button class="tab active" data-panel="dashboard">📊 仪表盘</button>
+        <button class="tab" data-panel="users">👥 用户管理</button>
+        <button class="tab" data-panel="pending">⏳ 待审核</button>
+        <button class="tab" data-panel="lines">📦 团队/线路</button>
+        <button class="tab" data-panel="system">⚙️ 系统控制</button>
+      </div>
+
+      <div class="panel active" id="dashboard">
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+
+      <div class="panel" id="users">
+        <div class="toolbar">
+          <input type="text" id="userSearch" placeholder="搜索用户名..." oninput="renderUsers()">
+          <select id="userStatusFilter" onchange="renderUsers()"><option value="">全部状态</option><option value="approved">正常</option><option value="disabled">已禁用</option><option value="locked">已锁定</option></select>
+          <select id="userLineFilter" onchange="renderUsers()"><option value="">全部线路</option></select>
+          <select id="userModeFilter" onchange="renderUsers()"><option value="">全部模式</option><option value="normal">正常用户</option><option value="guest">访客</option></select>
+          <label><input type="checkbox" id="showPasswords" onchange="renderUsers()"> 显示密码</label>
+          <!-- 【v7.0.0 新增】排序选项 -->
+          <select id="userSortBy" onchange="loadUsers()">
+            <option value="createdAt">按创建时间</option>
+            <option value="username">按用户名(A-Z)</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="loadUsers()">🔄 刷新</button>
+        </div>
+        <div class="batch-bar" id="batchBar">
+          <span id="selectedCount">已选择 0 个用户</span>
+          <select id="batchLine"><option value="">选择线路</option></select>
+          <button class="btn btn-primary btn-sm" onclick="batchSetLine()">批量设置线路</button>
+          <input type="number" id="batchExpireDays" placeholder="天数" style="width:80px">
+          <button class="btn btn-warning btn-sm" onclick="batchSetExpire()">批量设置有效期</button>
+          <input type="number" id="batchQuota" placeholder="积分" style="width:80px">
+          <button class="btn btn-success btn-sm" onclick="batchSetQuota()">批量设置积分</button>
+          <button class="btn btn-danger btn-sm" onclick="batchResetExport()">批量重置导出数</button>
+          <button class="btn btn-secondary btn-sm" onclick="batchRemoveFromLine()">拉出团队</button>
+          <button class="btn btn-info btn-sm" onclick="showBatchModeModal()">批量模式切换</button>
+        </div>
+        <table>
+          <thead><tr>
+            <th><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
+            <th class="sort-btn" onclick="toggleSort('username')">用户名 ↕</th>
+            <th>密码</th>
+            <th>状态</th>
+            <th>模式</th>
+            <th>线路</th>
+            <th>有效期</th>
+            <th>已用/剩余</th>
+            <th>在线</th>
+            <th>操作</th>
+          </tr></thead>
+          <tbody id="usersTable"></tbody>
+        </table>
+      </div>
+
+      <div class="panel" id="pending">
+        <table>
+          <thead><tr><th>用户名</th><th>密码</th><th>注册时间</th><th>操作</th></tr></thead>
+          <tbody id="pendingTable"></tbody>
+        </table>
+      </div>
+
+      <div class="panel" id="lines">
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="showAddLineModal()">➕ 添加团队/线路</button>
+        </div>
+        <div id="linesContainer"></div>
+      </div>
+
+      <div class="panel" id="system">
+        <h3 style="margin-bottom:20px">🔧 系统设置</h3>
+        <div class="form-group"><label>维护模式</label><label class="switch"><input type="checkbox" id="maintenanceMode" onchange="saveConfig()"><span class="slider"></span></label></div>
+        <div class="form-group"><label>维护提示语</label><input type="text" id="maintenanceMessage" onchange="saveConfig()"></div>
+        <div class="form-group"><label>公告开关</label><label class="switch"><input type="checkbox" id="announcementEnabled" onchange="saveConfig()"><span class="slider"></span></label></div>
+        <div class="form-group"><label>公告内容</label><textarea id="announcement" rows="4" onchange="saveConfig()"></textarea></div>
+        <hr style="margin:20px 0">
+        
+        <h3 style="margin-bottom:20px">🔒 版本控制</h3>
+        <div style="background:#fff8e1;border:1px solid #ffc107;border-radius:8px;padding:15px;margin-bottom:15px">
+          <p style="color:#856404;margin:0">⚠️ <strong>注意：</strong>启用版本控制后，低于最低版本的插件将无法登录和使用，用户必须安装新版本。</p>
+        </div>
+        <div class="form-group">
+          <label>启用版本控制</label>
+          <label class="switch">
+            <input type="checkbox" id="versionControlEnabled">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="form-group">
+          <label>最低允许版本（如 6.4.3）</label>
+          <input type="text" id="versionControlMinVersion" placeholder="例如: 6.4.3">
+        </div>
+        <div class="form-group">
+          <label>锁定提示语</label>
+          <input type="text" id="versionControlMessage" placeholder="已更新请找管理员拿最新版本">
+        </div>
+        <button class="btn btn-warning" onclick="saveVersionControl()">💾 保存版本控制设置</button>
+        <span id="versionControlStatus" style="margin-left:15px;color:#666"></span>
+        
+        <hr style="margin:20px 0">
+        <button class="btn btn-danger" onclick="kickAllUsers()">🚨 一键踢出所有用户</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 审核用户弹窗 -->
+  <div class="modal" id="approveModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">✅ 审核用户</h3>
+      <input type="hidden" id="approveUsername">
+      <div class="form-group"><label>分配线路（可选）</label><select id="approveLine"><option value="">不分配</option></select></div>
+      <p style="color:#f59e0b;margin-bottom:15px">⚠️ 审核通过后，用户将默认为<strong>访客模式</strong>，需要手动设置有效期或积分后切换为正常用户。</p>
+      <button class="btn btn-success" onclick="approveUser()" style="width:100%">✓ 审核通过（设为访客）</button>
+    </div>
+  </div>
+
+  <!-- 添加线路弹窗 -->
+  <div class="modal" id="addLineModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">➕ 添加团队/线路</h3>
+      <div class="form-group"><label>名称</label><input type="text" id="newLineName"></div>
+      <div class="form-group"><label>总积分</label><input type="number" id="newLineQuota" placeholder="0 = 无限制"></div>
+      <div class="form-group"><label>积分模式</label><select id="newLineQuotaMode"><option value="shared">共享模式（团队共用）</option><option value="split">平摊模式（人均分配）</option></select></div>
+      <button class="btn btn-primary" onclick="addLine()" style="width:100%">添加</button>
+    </div>
+  </div>
+
+  <!-- 设置有效期弹窗 -->
+  <div class="modal" id="setExpireModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">⏰ 设置有效期</h3>
+      <input type="hidden" id="setExpireUsername">
+      <p style="margin-bottom:15px">用户: <strong id="setExpireUserDisplay"></strong></p>
+      <div class="form-group"><label>有效天数（0 = 清除有效期）</label><input type="number" id="setExpireDays" placeholder="天数"></div>
+      <button class="btn btn-warning" onclick="setUserExpire()" style="width:100%">确定</button>
+    </div>
+  </div>
+
+  <!-- 设置积分弹窗 -->
+  <div class="modal" id="setQuotaModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">💰 设置积分</h3>
+      <input type="hidden" id="setQuotaUsername">
+      <p style="margin-bottom:15px">用户: <strong id="setQuotaUserDisplay"></strong></p>
+      <div class="form-group"><label>个人积分（设置后已用数将重置为0）</label><input type="number" id="setQuotaValue" placeholder="积分数量"></div>
+      <button class="btn btn-success" onclick="setUserQuota()" style="width:100%">确定</button>
+    </div>
+  </div>
+
+  <!-- 设置用户模式弹窗 -->
+  <div class="modal" id="setUserModeModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">🔄 设置用户模式</h3>
+      <input type="hidden" id="setModeUsername">
+      <p style="margin-bottom:10px">用户: <strong id="setModeUserDisplay"></strong></p>
+      <p style="margin-bottom:15px;color:#666;font-size:13px" id="setModeCurrentStatus"></p>
+      <div class="form-group">
+        <label>用户模式</label>
+        <select id="setModeValue">
+          <option value="guest">访客模式</option>
+          <option value="normal">正常用户</option>
+        </select>
+      </div>
+      <p id="setModeWarning" style="color:#ef4444;margin-bottom:15px;display:none"></p>
+      <button class="btn btn-primary" onclick="setUserMode()" style="width:100%">确定</button>
+    </div>
+  </div>
+
+  <!-- 批量设置模式弹窗 -->
+  <div class="modal" id="batchModeModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">🔄 批量设置用户模式</h3>
+      <p style="margin-bottom:15px">已选择 <strong id="batchModeCount">0</strong> 个用户</p>
+      <div class="form-group">
+        <label>用户模式</label>
+        <select id="batchModeValue">
+          <option value="guest">访客模式</option>
+          <option value="normal">正常用户</option>
+        </select>
+      </div>
+      <p style="color:#f59e0b;margin-bottom:15px">⚠️ 设置为正常用户时，没有有效期且没有积分的用户将被跳过</p>
+      <button class="btn btn-primary" onclick="batchSetMode()" style="width:100%">确定</button>
+    </div>
+  </div>
+
+  <!-- 修改线路积分弹窗 -->
+  <div class="modal" id="editLineQuotaModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">💰 修改线路积分</h3>
+      <input type="hidden" id="editLineName">
+      <p style="margin-bottom:15px">线路: <strong id="editLineDisplay"></strong></p>
+      <div class="form-group"><label>总积分（0 = 无限制）</label><input type="number" id="editLineQuotaValue" placeholder="积分数量"></div>
+      <button class="btn btn-primary" onclick="updateLineQuota()" style="width:100%">确定</button>
+    </div>
+  </div>
+
+  <!-- 设置线路用户有效期弹窗 -->
+  <div class="modal" id="lineExpireModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">⏰ 设置线路用户有效期</h3>
+      <input type="hidden" id="lineExpireName">
+      <p style="margin-bottom:15px">线路: <strong id="lineExpireDisplay"></strong></p>
+      <div class="form-group"><label>有效天数（0 = 清除有效期）</label><input type="number" id="lineExpireDays" placeholder="天数"></div>
+      <button class="btn btn-warning" onclick="setLineUsersExpire()" style="width:100%">确定</button>
+    </div>
+  </div>
+
+  <!-- 【v7.0.1 新增】设置团队有效期弹窗 -->
+  <div class="modal" id="setLineExpireModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">⏰ 设置团队有效期</h3>
+      <input type="hidden" id="setLineExpireName">
+      <p style="margin-bottom:15px">团队: <strong id="setLineExpireDisplay"></strong></p>
+      <div class="form-group"><label>有效天数（0 = 清除有效期）</label><input type="number" id="setLineExpireDays" placeholder="天数"></div>
+      <button class="btn" style="background:linear-gradient(135deg,#06b6d4,#0891b2);color:white;width:100%" onclick="setLineExpire()">确定</button>
+    </div>
+  </div>
+
+  <!-- 【v7.0.0 新增】修改密码弹窗 -->
+  <div class="modal" id="changePasswordModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:20px">🔑 修改管理员密码</h3>
+      <div class="form-group"><label>旧密码</label><input type="password" id="oldPassword"></div>
+      <div class="form-group"><label>新密码（至少8位）</label><input type="password" id="newPassword"></div>
+      <div class="form-group"><label>确认新密码</label><input type="password" id="confirmPassword"></div>
+      <button class="btn btn-primary" onclick="changeAdminPassword()" style="width:100%">确定修改</button>
+    </div>
+  </div>
+
+  <!-- 【v7.0.0 新增】查看团队成员弹窗 -->
+  <div class="modal" id="lineMembersModal">
+    <div class="modal-content" style="max-width:800px">
+      <h3 style="margin-bottom:20px">👥 团队成员管理 - <span id="lineMembersTitle"></span></h3>
+      <div style="margin-bottom:15px;padding:15px;background:#f8f9fa;border-radius:8px">
+        <p>团队积分: <strong id="lineMembersQuota">-</strong> | 已用: <strong id="lineMembersUsed">-</strong> | 成员数: <strong id="lineMembersCount">-</strong></p>
+      </div>
+      <div class="member-list" id="membersList"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '';
+    let allUsers = [];
+    let allLines = [];
+    let selectedUsers = new Set();
+    let adminToken = localStorage.getItem('adminToken') || '';
+    // 【v7.1.0】移除积分阈值限制
+
+    // 【v7.0.0 新增】管理员登录
+    async function adminLogin() {
+      const password = document.getElementById('adminPassword').value;
+      if (!password) {
+        showToast('请输入密码', 'error');
+        return;
+      }
+      
+      const res = await api('/api/admin?action=adminLogin', 'POST', { password });
+      if (res.ok) {
+        adminToken = res.token;
+        localStorage.setItem('adminToken', adminToken);
+        showMainApp();
+        showToast('登录成功', 'success');
+      } else {
+        showToast(res.msg || '登录失败', 'error');
+      }
+    }
+
+    // 【v7.0.0 新增】检查管理员认证
+    async function checkAdminAuth() {
+      if (!adminToken) {
+        return false;
+      }
+      
+      const res = await api(`/api/admin?action=checkAdminAuth&token=${adminToken}`);
+      return res.ok;
+    }
+
+    // 【v7.0.0 新增】显示主界面
+    function showMainApp() {
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('mainApp').style.display = 'block';
+      init();
+    }
+
+    // 【v7.0.0 新增】管理员登出
+    function adminLogout() {
+      adminToken = '';
+      localStorage.removeItem('adminToken');
+      document.getElementById('loginPage').style.display = 'flex';
+      document.getElementById('mainApp').style.display = 'none';
+      document.getElementById('adminPassword').value = '';
+    }
+
+    // 【v7.0.0 新增】显示修改密码弹窗
+    function showChangePasswordModal() {
+      document.getElementById('oldPassword').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmPassword').value = '';
+      document.getElementById('changePasswordModal').classList.add('show');
+    }
+
+    // 【v7.0.0 新增】修改管理员密码
+    async function changeAdminPassword() {
+      const oldPassword = document.getElementById('oldPassword').value;
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      
+      if (!oldPassword || !newPassword) {
+        showToast('请填写完整', 'error');
+        return;
+      }
+      
+      if (newPassword !== confirmPassword) {
+        showToast('两次输入的新密码不一致', 'error');
+        return;
+      }
+      
+      if (newPassword.length < 8) {
+        showToast('新密码长度至少8位', 'error');
+        return;
+      }
+      
+      const res = await api('/api/admin?action=changeAdminPassword', 'POST', {
+        oldPassword,
+        newPassword,
+        adminToken
+      });
+      
+      if (res.ok) {
+        showToast('密码修改成功', 'success');
+        document.getElementById('changePasswordModal').classList.remove('show');
+      } else {
+        showToast(res.msg || '修改失败', 'error');
+      }
+    }
+
+    async function api(url, method = 'GET', data = null, retries = 3) {
+      const options = { method, headers: { 'Content-Type': 'application/json' } };
+      // 自动附加 adminToken
+      if (adminToken) {
+        const separator = url.includes('?') ? '&' : '?';
+        url = url + separator + 'token=' + adminToken;
+      }
+      if (data) {
+        // 也在 body 中添加 token
+        data.token = adminToken;
+        options.body = JSON.stringify(data);
+      }
+      
+      for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒超时
+          options.signal = controller.signal;
+          
+          const res = await fetch(API_BASE + url, options);
+          clearTimeout(timeoutId);
+          return await res.json();
+        } catch (e) {
+          console.log(`API请求失败 (尝试 ${attempt}/${retries}):`, e.message);
+          if (attempt === retries) {
+            return { ok: false, msg: e.name === 'AbortError' ? '请求超时，请刷新重试' : '网络请求失败' };
+          }
+          // 等待1秒后重试
+          await new Promise(r => setTimeout(r, 1000));
+        }
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = msg;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // 页面初始化
+    async function pageInit() {
+      // 检查是否已登录
+      if (adminToken) {
+        const isValid = await checkAdminAuth();
+        if (isValid) {
+          showMainApp();
+        } else {
+          adminToken = '';
+          localStorage.removeItem('adminToken');
+        }
+      }
+    }
+
+    /**
+     * 【v7.1.1】修复初始化加载顺序
+     * 必须先加载lines，再加载users，否则calculateUserMode无法获取团队数据
+     * v7.3.5 - 添加加载状态提示
+     */
+    async function init() {
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById(tab.dataset.panel).classList.add('active');
+        });
+      });
+      
+      // 显示加载状态
+      const usersTable = document.getElementById('usersTable');
+      if (usersTable) {
+        usersTable.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:40px;color:#a0a0a0">加载中...</td></tr>';
+      }
+      
+      // 并行加载统计、配置、版本控制
+      loadStats();
+      loadConfig();
+      loadVersionControl();
+      
+      // 【重要】先加载团队数据，再加载用户数据
+      await loadLines();
+      await loadUsers();
+      loadPending();
+    }
+
+    /**
+     * 【v7.1.0】计算用户模式（前端）
+     * 团队优先，取消积分阈值
+     * 
+     * 优先级：
+     * 1. 管理员强制访客 → 访客
+     * 2. 团队时间有效 → 正常
+     * 3. 个人时间有效 → 正常
+     * 4. 团队积分 > 0 或无限制 → 正常
+     * 5. 个人积分 > 0 → 正常
+     * 6. 都没有 → 访客
+     */
+    function calculateUserMode(user) {
+      const now = Date.now();
+      
+      // 1. 检查管理员强制访客
+      if (user.adminForceGuest) {
+        return 'guest';
+      }
+      
+      // 2. 检查团队时间（优先）
+      if (user.line) {
+        const lineData = allLines.find(l => l.name === user.line);
+        if (lineData) {
+          const lineExpireAt = parseInt(lineData.lineExpireAt) || 0;
+          if (lineExpireAt > 0 && now < lineExpireAt) {
+            return 'normal';
+          }
+        }
+      }
+      
+      // 3. 检查个人时间
+      const userExpireAt = parseInt(user.personalExpireAt || user.expireAt) || 0;
+      if (userExpireAt > 0 && now < userExpireAt) {
+        return 'normal';
+      }
+      
+      // 4. 检查团队积分（优先）
+      if (user.line) {
+        const lineData = allLines.find(l => l.name === user.line);
+        if (lineData) {
+          const lineQuota = parseInt(lineData.quota) || 0;
+          const lineUsed = parseInt(lineData.used) || 0;
+          
+          // 团队积分为0表示无限制
+          if (lineQuota === 0) {
+            return 'normal';
+          }
+          
+          // 团队有积分且剩余 > 0
+          if (lineQuota - lineUsed > 0) {
+            return 'normal';
+          }
+        }
+      }
+      
+      // 5. 检查个人积分
+      const personalQuota = parseInt(user.personalQuota) || 0;
+      const usedCount = parseInt(user.exportCount) || 0;
+      if (personalQuota - usedCount > 0) {
+        return 'normal';
+      }
+      
+      // 6. 都没有 → 访客
+      return 'guest';
+    }
+
+    async function loadStats() {
+      const res = await api('/api/admin?action=stats');
+      if (res.ok) {
+        const s = res.stats;
+        document.getElementById('statsGrid').innerHTML = `
+          <div class="stat-card"><h3>${s.totalUsers}</h3><p>总用户数</p></div>
+          <div class="stat-card"><h3>${s.pendingUsers}</h3><p>待审核</p></div>
+          <div class="stat-card"><h3>${s.activeUsers}</h3><p>活跃用户</p></div>
+          <div class="stat-card"><h3>${s.totalLines}</h3><p>团队/线路</p></div>
+          <div class="stat-card"><h3>${s.totalExports.toLocaleString()}</h3><p>总导出数</p></div>`;
+      }
+    }
+
+    async function loadUsers() {
+      const sortBy = document.getElementById('userSortBy').value;
+      const usersTable = document.getElementById('usersTable');
+      
+      // 显示加载状态（带动画）
+      if (usersTable && allUsers.length === 0) {
+        usersTable.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:40px;color:#a0a0a0"><div style="display:inline-block;animation:pulse 1.5s infinite">⭐ 加载用户数据中，请稍候...</div></td></tr>';
+      }
+      
+      console.log('开始加载用户数据...');
+      const startTime = Date.now();
+      
+      try {
+        const res = await api(`/api/admin?action=users&sortBy=${sortBy}&sortOrder=${sortBy === 'username' ? 'asc' : 'desc'}`);
+        const loadTime = Date.now() - startTime;
+        console.log(`用户数据加载完成，耗时: ${loadTime}ms`);
+        
+        if (res.ok) { 
+          allUsers = res.users || [];
+          console.log(`加载了 ${allUsers.length} 个用户`);
+          updateLineFilter(); 
+          renderUsers(); 
+        } else {
+          console.error('加载失败:', res.msg);
+          if (usersTable) {
+            usersTable.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:40px;color:#ef4444">加载失败: ' + (res.msg || '未知错误') + '<br><button onclick="loadUsers()" style="margin-top:10px;padding:8px 16px;background:#3b82f6;color:white;border:none;border-radius:4px;cursor:pointer">重试</button></td></tr>';
+          }
+        }
+      } catch (e) {
+        console.error('网络错误:', e);
+        if (usersTable) {
+          usersTable.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:40px;color:#ef4444">网络错误: ' + e.message + '<br><button onclick="loadUsers()" style="margin-top:10px;padding:8px 16px;background:#3b82f6;color:white;border:none;border-radius:4px;cursor:pointer">重试</button></td></tr>';
+        }
+      }
+    }
+
+    function updateLineFilter() {
+      const userLines = [...new Set(allUsers.map(u => u.line).filter(l => l))];
+      const userLineOptions = userLines.map(l => `<option value="${l}">${l}</option>`).join('');
+      document.getElementById('userLineFilter').innerHTML = '<option value="">全部线路</option>' + userLineOptions;
+      const allLineOptions = allLines.map(l => `<option value="${l.name}">${l.name}</option>`).join('');
+      document.getElementById('batchLine').innerHTML = '<option value="">选择线路</option>' + allLineOptions;
+      document.getElementById('approveLine').innerHTML = '<option value="">不分配</option>' + allLineOptions;
+    }
+
+    /**
+     * 【v7.1.0】渲染用户列表
+     * 团队优先显示时间和积分
+     */
+    function renderUsers() {
+      const search = document.getElementById('userSearch').value.toLowerCase();
+      const status = document.getElementById('userStatusFilter').value;
+      const line = document.getElementById('userLineFilter').value;
+      const modeFilter = document.getElementById('userModeFilter').value;
+      const showPasswords = document.getElementById('showPasswords').checked;
+      
+      let filtered = allUsers.filter(u => {
+        if (search && !u.username.toLowerCase().includes(search)) return false;
+        if (status === 'disabled' && u.enabled) return false;
+        if (status === 'approved' && (!u.enabled || u.status !== 'approved')) return false;
+        if (status === 'locked' && u.status !== 'locked') return false;
+        if (line && u.line !== line) return false;
+        if (modeFilter) {
+          const userMode = calculateUserMode(u);
+          if (userMode !== modeFilter) return false;
+        }
+        return true;
+      });
+      
+      const tbody = document.getElementById('usersTable');
+      if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:40px">暂无数据</td></tr>'; return; }
+      
+      const now = Date.now();
+      
+      tbody.innerHTML = filtered.map(u => {
+        const statusClass = u.enabled ? `status-${u.status}` : 'status-disabled';
+        const statusText = !u.enabled ? '已禁用' : (u.status === 'approved' ? '正常' : u.status === 'locked' ? '已锁定' : u.status);
+        
+        // 【v7.1.0】团队优先显示时间
+        let expireText = '未设置';
+        let timeSource = '';
+        
+        // 先检查团队时间
+        if (u.line) {
+          const lineData = allLines.find(l => l.name === u.line);
+          if (lineData && lineData.lineExpireAt > 0) {
+            if (lineData.lineExpireAt > now) {
+              const diff = lineData.lineExpireAt - now;
+              const days = Math.floor(diff / (24 * 60 * 60 * 1000));
+              const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+              const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
+              const seconds = Math.floor((diff % (60 * 1000)) / 1000);
+              expireText = `<span class="time-remaining">👥 ${days}天${hours}时${minutes}分${seconds}秒</span>`;
+              timeSource = 'team';
+            } else {
+              expireText = `<span class="time-expired">👥 已过期</span>`;
+              timeSource = 'team_expired';
+            }
+          }
+        }
+        
+        // 如果团队没有时间，检查个人时间
+        if (!timeSource) {
+          const userExpireAt = parseInt(u.personalExpireAt || u.expireAt) || 0;
+          if (userExpireAt > 0) {
+            if (userExpireAt > now) {
+              const diff = userExpireAt - now;
+              const days = Math.floor(diff / (24 * 60 * 60 * 1000));
+              const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+              const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
+              const seconds = Math.floor((diff % (60 * 1000)) / 1000);
+              expireText = `<span class="time-remaining">👤 ${days}天${hours}时${minutes}分${seconds}秒</span>`;
+              timeSource = 'personal';
+            } else {
+              expireText = `<span class="time-expired">👤 已过期</span>`;
+              timeSource = 'personal_expired';
+            }
+          }
+        }
+        
+        // 【v7.1.0】团队优先显示积分
+        let quotaText = '-';
+        let creditsSource = '';
+        
+        // 先检查团队积分
+        if (u.line) {
+          const lineData = allLines.find(l => l.name === u.line);
+          if (lineData) {
+            const lineQuota = parseInt(lineData.quota) || 0;
+            const lineUsed = parseInt(lineData.used) || 0;
+            if (lineQuota === 0) {
+              quotaText = `👥 ${lineUsed.toLocaleString()}/∞`;
+              creditsSource = 'team_unlimited';
+            } else {
+              const lineRemaining = Math.max(0, lineQuota - lineUsed);
+              quotaText = `👥 ${lineUsed.toLocaleString()}/${lineRemaining.toLocaleString()}`;
+              creditsSource = 'team';
+            }
+          }
+        }
+        
+        // 如果团队没有积分，检查个人积分
+        if (!creditsSource) {
+          const personalQuota = parseInt(u.personalQuota) || 0;
+          const exportCount = parseInt(u.exportCount) || 0;
+          if (personalQuota > 0) {
+            const remaining = Math.max(0, personalQuota - exportCount);
+            quotaText = `👤 ${exportCount.toLocaleString()}/${remaining.toLocaleString()}`;
+            creditsSource = 'personal';
+          } else {
+            quotaText = `${exportCount.toLocaleString()} (已用)`;
+          }
+        }
+        
+        // 【v7.4.2】时间模式使用量显示
+        const timeUsageCount = parseInt(u.timeUsageCount) || 0;
+        const csvExportCount = parseInt(u.csvExportCount) || 0;
+        let timeUsageText = '';
+        if (timeSource === 'team' || timeSource === 'personal') {
+          // 时间模式用户，显示使用量
+          timeUsageText = `<br><span style="color:#8b5cf6;font-size:11px">时间模式用量: ${timeUsageCount.toLocaleString()}</span>`;
+          if (csvExportCount > 0) {
+            timeUsageText += `<br><span style="color:#f59e0b;font-size:11px">号码提取: ${csvExportCount.toLocaleString()}</span>`;
+          }
+        } else if (csvExportCount > 0) {
+          // 非时间模式，但有号码提取记录
+          timeUsageText = `<br><span style="color:#f59e0b;font-size:11px">号码提取: ${csvExportCount.toLocaleString()}</span>`;
+        }
+        
+        const pwdDisplay = showPasswords ? u.password : '••••••';
+        
+        const userMode = calculateUserMode(u);
+        const modeClass = userMode === 'normal' ? 'mode-normal' : 'mode-guest';
+        const modeText = userMode === 'normal' ? '正常用户' : '访客';
+        
+        // 显示强制访客标记
+        const forceGuestBadge = u.adminForceGuest ? ' <span style="color:#ef4444;font-size:10px">(强制)</span>' : '';
+        
+        const toggleEnabled = !u.enabled;
+        return `<tr>
+          <td><input type="checkbox" class="user-checkbox" data-username="${u.username}" onchange="updateSelection()" ${selectedUsers.has(u.username) ? 'checked' : ''}></td>
+          <td><strong>${u.username}</strong></td>
+          <td style="font-family:monospace;cursor:pointer" onclick="navigator.clipboard.writeText('${u.password}');showToast('已复制密码', 'success')">${pwdDisplay}</td>
+          <td><span class="status ${statusClass}">${statusText}</span></td>
+          <td><span class="mode-tag ${modeClass}">${modeText}</span>${forceGuestBadge}</td>
+          <td>${u.line || '-'}</td>
+          <td class="time-display">${expireText}</td>
+          <td>${quotaText}${timeUsageText}</td>
+          <td>${u.online ? '<span style="color:#fbbf24;font-weight:bold;">● 在线</span>' : '<span style="color:#6b7280;">○ 离线</span>'}</td>
+          <td class="action-group">
+            <button class="btn btn-sm btn-info" onclick="showSetExpireModal('${u.username}')">有效期</button>
+            <button class="btn btn-sm btn-success" onclick="showSetQuotaModal('${u.username}')">积分</button>
+            <button class="btn btn-sm ${u.enabled ? 'btn-warning' : 'btn-success'}" onclick="toggleUser('${u.username}', ${toggleEnabled})" id="toggle-${u.username}">${u.enabled ? '禁用' : '启用'}</button>
+            <button class="btn btn-sm btn-danger" onclick="kickUser('${u.username}')">踢出</button>
+            <button class="btn btn-sm btn-danger" onclick="removeUser('${u.username}')">删除</button>
+            <button class="btn btn-sm btn-primary" onclick="resetExport('${u.username}')">清零</button>
+            <button class="btn btn-sm btn-secondary" onclick="showSetUserModeModal('${u.username}', '${userMode}')">模式</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    // 【v7.0.0 新增】切换排序
+    function toggleSort(field) {
+      const sortSelect = document.getElementById('userSortBy');
+      sortSelect.value = field;
+      loadUsers();
+    }
+
+    function updateSelection() {
+      selectedUsers.clear();
+      document.querySelectorAll('.user-checkbox:checked').forEach(cb => selectedUsers.add(cb.dataset.username));
+      document.getElementById('selectedCount').textContent = `已选择 ${selectedUsers.size} 个用户`;
+      document.getElementById('batchBar').classList.toggle('show', selectedUsers.size > 0);
+    }
+
+    function toggleSelectAll() {
+      const checked = document.getElementById('selectAll').checked;
+      document.querySelectorAll('.user-checkbox').forEach(cb => cb.checked = checked);
+      updateSelection();
+    }
+
+    function showSetExpireModal(username) {
+      document.getElementById('setExpireUsername').value = username;
+      document.getElementById('setExpireUserDisplay').textContent = username;
+      document.getElementById('setExpireDays').value = '';
+      document.getElementById('setExpireModal').classList.add('show');
+    }
+
+    async function setUserExpire() {
+      const username = document.getElementById('setExpireUsername').value;
+      const expireDays = parseInt(document.getElementById('setExpireDays').value) || 0;
+      const res = await api('/api/admin?action=setExpire', 'POST', { username, expireDays });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        document.getElementById('setExpireModal').classList.remove('show');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    function showSetQuotaModal(username) {
+      document.getElementById('setQuotaUsername').value = username;
+      document.getElementById('setQuotaUserDisplay').textContent = username;
+      document.getElementById('setQuotaValue').value = '';
+      document.getElementById('setQuotaModal').classList.add('show');
+    }
+
+    async function setUserQuota() {
+      const username = document.getElementById('setQuotaUsername').value;
+      const personalQuota = parseInt(document.getElementById('setQuotaValue').value) || 0;
+      const res = await api('/api/admin?action=setQuota', 'POST', { username, personalQuota });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        document.getElementById('setQuotaModal').classList.remove('show');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    /**
+     * 【v7.1.0】显示设置用户模式弹窗
+     * 改为强制访客功能
+     */
+    function showSetUserModeModal(username, currentMode) {
+      document.getElementById('setModeUsername').value = username;
+      document.getElementById('setModeUserDisplay').textContent = username;
+      
+      const user = allUsers.find(u => u.username === username);
+      if (user) {
+        // 显示当前资源状态
+        const now = Date.now();
+        let statusParts = [];
+        
+        // 检查团队资源
+        if (user.line) {
+          const lineData = allLines.find(l => l.name === user.line);
+          if (lineData) {
+            const lineExpireAt = parseInt(lineData.lineExpireAt) || 0;
+            if (lineExpireAt > 0 && lineExpireAt > now) {
+              statusParts.push(`👥 团队时间有效`);
+            }
+            const lineQuota = parseInt(lineData.quota) || 0;
+            const lineUsed = parseInt(lineData.used) || 0;
+            if (lineQuota === 0 || lineQuota - lineUsed > 0) {
+              statusParts.push(`👥 团队积分可用`);
+            }
+          }
+        }
+        
+        // 检查个人资源
+        const userExpireAt = parseInt(user.personalExpireAt || user.expireAt) || 0;
+        if (userExpireAt > 0 && userExpireAt > now) {
+          statusParts.push(`👤 个人时间有效`);
+        }
+        const personalQuota = parseInt(user.personalQuota) || 0;
+        const exportCount = parseInt(user.exportCount) || 0;
+        if (personalQuota - exportCount > 0) {
+          statusParts.push(`👤 个人积分 ${(personalQuota - exportCount).toLocaleString()}`);
+        }
+        
+        let statusText = statusParts.length > 0 ? statusParts.join(' | ') : '无任何资源';
+        document.getElementById('setModeCurrentStatus').textContent = statusText;
+        
+        // 设置当前强制访客状态
+        document.getElementById('setModeValue').value = user.adminForceGuest ? 'guest' : 'normal';
+        
+        // 显示警告信息
+        if (statusParts.length === 0) {
+          document.getElementById('setModeWarning').textContent = '⚠️ 该用户没有任何资源，已自动为访客';
+          document.getElementById('setModeWarning').style.display = 'block';
+        } else {
+          document.getElementById('setModeWarning').textContent = '提示：强制访客后，即使用户有资源也无法使用';
+          document.getElementById('setModeWarning').style.display = 'block';
+          document.getElementById('setModeWarning').style.color = '#f59e0b';
+        }
+      }
+      
+      document.getElementById('setUserModeModal').classList.add('show');
+    }
+
+    /**
+     * 【v7.1.0】设置用户强制访客状态
+     */
+    async function setUserMode() {
+      const username = document.getElementById('setModeUsername').value;
+      const modeValue = document.getElementById('setModeValue').value;
+      const forceGuest = modeValue === 'guest';
+      
+      const res = await api('/api/admin?action=setAdminForceGuest', 'POST', { username, forceGuest });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        document.getElementById('setUserModeModal').classList.remove('show');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    function showBatchModeModal() {
+      if (selectedUsers.size === 0) {
+        return showToast('请先选择用户', 'error');
+      }
+      document.getElementById('batchModeCount').textContent = selectedUsers.size;
+      document.getElementById('batchModeModal').classList.add('show');
+    }
+
+    /**
+     * 【v7.1.0】批量设置强制访客
+     */
+    async function batchSetMode() {
+      const modeValue = document.getElementById('batchModeValue').value;
+      const forceGuest = modeValue === 'guest';
+      const res = await api('/api/admin?action=batchSetAdminForceGuest', 'POST', { usernames: [...selectedUsers], forceGuest });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        document.getElementById('batchModeModal').classList.remove('show');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function batchSetLine() {
+      const line = document.getElementById('batchLine').value;
+      const res = await api('/api/admin?action=batchSetLine', 'POST', { usernames: [...selectedUsers], line });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function batchSetExpire() {
+      const expireDays = parseInt(document.getElementById('batchExpireDays').value) || 0;
+      const res = await api('/api/admin?action=batchSetExpire', 'POST', { usernames: [...selectedUsers], expireDays });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function batchSetQuota() {
+      const personalQuota = parseInt(document.getElementById('batchQuota').value) || 0;
+      const res = await api('/api/admin?action=batchSetQuota', 'POST', { usernames: [...selectedUsers], personalQuota });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function batchResetExport() {
+      if (!confirm('确定要重置选中用户的导出数吗？')) return;
+      const res = await api('/api/admin?action=batchResetExport', 'POST', { usernames: [...selectedUsers] });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function batchRemoveFromLine() {
+      if (selectedUsers.size === 0) {
+        return showToast('请先选择用户', 'error');
+      }
+      if (!confirm(`确定要将选中的 ${selectedUsers.size} 个用户拉出团队吗？`)) return;
+      const res = await api('/api/admin?action=batchSetLine', 'POST', { usernames: [...selectedUsers], line: '' });
+      if (res.ok) {
+        showToast(`已将 ${selectedUsers.size} 个用户拉出团队`, 'success');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function toggleUser(username, enabled) {
+      const btn = document.getElementById(`toggle-${username}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '处理中...';
+      }
+      try {
+        const res = await api('/api/admin?action=toggleUser', 'POST', { username, enabled: enabled });
+        if (res.ok) {
+          showToast(res.msg || (enabled ? '已启用' : '已禁用'), 'success');
+          await loadUsers();
+        } else {
+          showToast(res.msg || '操作失败', 'error');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = enabled ? '启用' : '禁用';
+          }
+        }
+      } catch (error) {
+        showToast('网络请求失败: ' + error.message, 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = enabled ? '启用' : '禁用';
+        }
+      }
+    }
+
+    async function kickUser(username) {
+      if (!confirm(`确定要踢出 ${username} 吗？`)) return;
+      const res = await api('/api/admin?action=kickUser', 'POST', { username });
+      showToast(res.msg, res.ok ? 'success' : 'error');
+    }
+
+    async function removeUser(username) {
+      if (!confirm(`确定要删除 ${username} 吗？此操作不可恢复！`)) return;
+      const res = await api('/api/admin?action=removeUser', 'POST', { username });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        loadUsers();
+        loadStats();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function resetExport(username) {
+      if (!confirm(`确定要清空 ${username} 的导出数吗？`)) return;
+      const res = await api('/api/admin?action=resetExport', 'POST', { username });
+      if (res.ok) {
+        showToast('导出数已清零', 'success');
+        loadUsers();
+        loadStats();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function loadPending() {
+      const res = await api('/api/admin?action=pending');
+      if (res.ok) {
+        const tbody = document.getElementById('pendingTable');
+        if (res.users.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:40px">暂无待审核用户</td></tr>'; return; }
+        tbody.innerHTML = res.users.map(u => `<tr>
+          <td><strong>${u.username}</strong></td>
+          <td style="font-family:monospace">${u.password}</td>
+          <td>${new Date(u.createdAt).toLocaleString()}</td>
+          <td>
+            <button class="btn btn-sm btn-success" onclick="showApproveModal('${u.username}')">通过</button>
+            <button class="btn btn-sm btn-danger" onclick="rejectUser('${u.username}')">拒绝</button>
+          </td>
+        </tr>`).join('');
+      }
+    }
+
+    function showApproveModal(username) {
+      document.getElementById('approveUsername').value = username;
+      document.getElementById('approveModal').classList.add('show');
+    }
+
+    async function approveUser() {
+      const username = document.getElementById('approveUsername').value;
+      const line = document.getElementById('approveLine').value;
+      const res = await api('/api/admin?action=approve', 'POST', { username, line });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        document.getElementById('approveModal').classList.remove('show');
+        loadPending();
+        loadUsers();
+        loadStats();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function rejectUser(username) {
+      if (!confirm(`确定要拒绝 ${username} 的注册申请吗？`)) return;
+      const res = await api('/api/admin?action=reject', 'POST', { username });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        loadPending();
+        loadStats();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    // 【v7.0.0 修改】加载线路列表，添加查看成员按钮和成员积分使用
+    async function loadLines() {
+      const res = await api('/api/admin?action=lines');
+      if (res.ok) {
+        allLines = res.lines;
+        updateLineFilter();
+        const container = document.getElementById('linesContainer');
+        if (res.lines.length === 0) { container.innerHTML = '<div style="text-align:center;padding:40px;color:#666">暂无团队/线路，点击上方按钮添加</div>'; return; }
+        container.innerHTML = res.lines.map(l => {
+          const percent = l.quota > 0 ? Math.min(100, (l.used / l.quota) * 100) : 0;
+          const modeText = l.quotaMode === 'split' ? '平摊模式' : '共享模式';
+          
+          // 【v7.4.2 修改】成员总用量改为号码总提取数
+          const csvExportText = ` | 号码总提取数: <strong style="color:#f59e0b">${(l.csvExportCount || 0).toLocaleString()}</strong>`;
+          // 时间模式使用量
+          const timeUsageText = l.totalMemberTimeUsage > 0 ? ` | 时间模式用量: <strong style="color:#8b5cf6">${l.totalMemberTimeUsage.toLocaleString()}</strong>` : '';
+          
+          // 【v7.0.1 新增】团队剩余时间和剩余积分
+          let lineExpireText = '';
+          if (l.lineExpireAt) {
+            const now = Date.now();
+            const expireTime = l.lineExpireAt;
+            if (expireTime > now) {
+              const diff = expireTime - now;
+              const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+              const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+              const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+              const secs = Math.floor((diff % (1000 * 60)) / 1000);
+              lineExpireText = ` | ✅ 团队剩余: <strong style="color:#10b981">${days}天${hours}时${mins}分${secs}秒</strong>`;
+            } else {
+              lineExpireText = ` | ❌ <span style="color:#ef4444">团队已过期</span>`;
+            }
+          }
+          
+          // 团队剩余积分
+          let lineRemainingText = '';
+          if (l.quota > 0) {
+            const remaining = Math.max(0, l.quota - l.used);
+            lineRemainingText = ` | 剩余积分: <strong style="color:#3b82f6">${remaining.toLocaleString()}</strong>`;
+          } else {
+            lineRemainingText = ` | 剩余积分: <strong style="color:#3b82f6">∞</strong>`;
+          }
+          
+          return `<div class="line-card">
+            <h4>📦 ${l.name} <span style="font-weight:normal;color:#888;font-size:13px">(${modeText})</span></h4>
+            <div class="line-info">
+              👥 用户数: <strong>${l.userCount}</strong> | 
+              💰 积分: <strong>${l.quota > 0 ? l.quota.toLocaleString() : '无限制'}</strong> | 
+              📈 已用: <strong>${l.used.toLocaleString()}</strong>${csvExportText}${timeUsageText}${lineRemainingText}${lineExpireText}
+            </div>
+            ${l.quota > 0 ? `<div class="progress-bar"><div class="progress-fill" style="width:${percent}%"></div></div>` : ''}
+            <div class="line-actions">
+              <button class="btn btn-sm btn-info" onclick="showLineMembersModal('${l.name}')">👥 查看成员</button>
+              <button class="btn btn-sm btn-primary" onclick="showEditLineQuotaModal('${l.name}', ${l.quota})">修改积分</button>
+              <button class="btn btn-sm btn-warning" onclick="showLineExpireModal('${l.name}')">设置用户有效期</button>
+              <button class="btn btn-sm" style="background:linear-gradient(135deg,#06b6d4,#0891b2);color:white" onclick="showSetLineExpireModal('${l.name}')">设置团队有效期</button>
+              <button class="btn btn-sm btn-secondary" onclick="resetLineUsage('${l.name}')">重置用量</button>
+              <button class="btn btn-sm btn-success" onclick="resetLineMembersUsage('${l.name}')">清零成员积分</button>
+              <button class="btn btn-sm" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:white" onclick="resetLineCsvExport('${l.name}')">清空导出号码</button>
+              <button class="btn btn-sm btn-danger" onclick="removeLine('${l.name}')">删除</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    // 【v7.0.0 新增】显示团队成员弹窗
+    async function showLineMembersModal(lineName) {
+      document.getElementById('lineMembersTitle').textContent = lineName;
+      document.getElementById('lineMembersModal').classList.add('show');
+      
+      const res = await api(`/api/admin?action=lineMembers&lineName=${encodeURIComponent(lineName)}`);
+      if (res.ok) {
+        document.getElementById('lineMembersQuota').textContent = res.lineQuota > 0 ? res.lineQuota.toLocaleString() : '无限制';
+        document.getElementById('lineMembersUsed').textContent = res.lineUsed.toLocaleString();
+        document.getElementById('lineMembersCount').textContent = res.members.length;
+        
+        const membersList = document.getElementById('membersList');
+        if (res.members.length === 0) {
+          membersList.innerHTML = '<div style="text-align:center;padding:40px;color:#666">该团队暂无成员</div>';
+          return;
+        }
+        
+        membersList.innerHTML = res.members.map(m => {
+          // 时间显示
+          let expireText = '未设置';
+          if (m.expireAt && m.expireAt > Date.now()) {
+            if (m.remainingTime) {
+              const rt = m.remainingTime;
+              expireText = `<span class="time-remaining">${rt.days}天${rt.hours}时${rt.minutes}分${rt.seconds}秒</span>`;
+            }
+          } else if (m.expireAt) {
+            expireText = '<span class="time-expired">已过期</span>';
+          }
+          
+          // 【v7.0.1 修改】团队成员也显示已用积分
+          const remaining = m.personalQuota > 0 ? Math.max(0, m.personalQuota - m.exportCount) : 0;
+          let quotaText;
+          if (m.personalQuota > 0) {
+            quotaText = `${m.exportCount}/${remaining}`;
+          } else {
+            quotaText = `${m.exportCount} (已用)`;
+          }
+          
+          return `<div class="member-item">
+            <div class="member-info">
+              <strong>${m.username}</strong>
+              <span style="margin-left:15px;color:#666">积分: ${quotaText}</span>
+              <span style="margin-left:15px;color:#666">有效期: ${expireText}</span>
+              <span style="margin-left:15px;color:${m.enabled ? '#10b981' : '#ef4444'}">${m.enabled ? '正常' : '已禁用'}</span>
+            </div>
+            <div class="member-actions">
+              <button class="btn btn-sm btn-warning" onclick="kickMemberFromLine('${m.username}', '${lineName}')">移出团队</button>
+              <button class="btn btn-sm ${m.enabled ? 'btn-danger' : 'btn-success'}" onclick="toggleLineMember('${m.username}', ${!m.enabled})">${m.enabled ? '禁用' : '启用'}</button>
+            </div>
+          </div>`;
+        }).join('');
+      } else {
+        document.getElementById('membersList').innerHTML = '<div style="text-align:center;padding:40px;color:#ef4444">加载失败</div>';
+      }
+    }
+
+    // 【v7.0.0 新增】从团队移出成员
+    async function kickMemberFromLine(username, lineName) {
+      if (!confirm(`确定要将 ${username} 移出团队吗？`)) return;
+      const res = await api('/api/admin?action=kickFromLine', 'POST', { username, lineName });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        showLineMembersModal(lineName);
+        loadLines();
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    // 【v7.0.0 新增】禁用/启用团队成员
+    async function toggleLineMember(username, enabled) {
+      const res = await api('/api/admin?action=disableLineMember', 'POST', { username, enabled });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        // 刷新成员列表
+        const lineName = document.getElementById('lineMembersTitle').textContent;
+        showLineMembersModal(lineName);
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    function showAddLineModal() { 
+      document.getElementById('newLineName').value = '';
+      document.getElementById('newLineQuota').value = '';
+      document.getElementById('addLineModal').classList.add('show'); 
+    }
+
+    async function addLine() {
+      const name = document.getElementById('newLineName').value.trim();
+      const quota = parseInt(document.getElementById('newLineQuota').value) || 0;
+      const quotaMode = document.getElementById('newLineQuotaMode').value;
+      if (!name) return showToast('请输入团队名称', 'error');
+      const res = await api('/api/admin?action=addLine', 'POST', { name, quota, quotaMode });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        document.getElementById('addLineModal').classList.remove('show');
+        loadLines();
+        loadStats();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    function showEditLineQuotaModal(name, currentQuota) {
+      document.getElementById('editLineName').value = name;
+      document.getElementById('editLineDisplay').textContent = name;
+      document.getElementById('editLineQuotaValue').value = currentQuota || '';
+      document.getElementById('editLineQuotaModal').classList.add('show');
+    }
+
+    async function updateLineQuota() {
+      const name = document.getElementById('editLineName').value;
+      const quota = parseInt(document.getElementById('editLineQuotaValue').value) || 0;
+      const res = await api('/api/admin?action=setLineQuota', 'POST', { name, quota });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        document.getElementById('editLineQuotaModal').classList.remove('show');
+        loadLines();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    function showLineExpireModal(name) {
+      document.getElementById('lineExpireName').value = name;
+      document.getElementById('lineExpireDisplay').textContent = name;
+      document.getElementById('lineExpireDays').value = '';
+      document.getElementById('lineExpireModal').classList.add('show');
+    }
+
+    async function setLineUsersExpire() {
+      const name = document.getElementById('lineExpireName').value;
+      const expireDays = parseInt(document.getElementById('lineExpireDays').value) || 0;
+      const res = await api('/api/admin?action=setLineUsersExpire', 'POST', { lineName: name, expireDays });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        document.getElementById('lineExpireModal').classList.remove('show');
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    // 【v7.0.1 新增】显示设置团队有效期弹窗
+    function showSetLineExpireModal(name) {
+      document.getElementById('setLineExpireName').value = name;
+      document.getElementById('setLineExpireDisplay').textContent = name;
+      document.getElementById('setLineExpireDays').value = '';
+      document.getElementById('setLineExpireModal').classList.add('show');
+    }
+
+    // 【v7.0.1 新增】设置团队有效期
+    async function setLineExpire() {
+      const name = document.getElementById('setLineExpireName').value;
+      const expireDays = parseInt(document.getElementById('setLineExpireDays').value) || 0;
+      const res = await api('/api/admin?action=setLineExpire', 'POST', { lineName: name, expireDays });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        document.getElementById('setLineExpireModal').classList.remove('show');
+        loadLines();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function resetLineUsage(name) {
+      if (!confirm(`确定要重置 "${name}" 的用量吗？`)) return;
+      const res = await api('/api/admin?action=resetLineUsage', 'POST', { name });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        loadLines();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function removeLine(name) {
+      if (!confirm(`确定要删除 "${name}" 吗？该线路下的用户将变为无线路状态。`)) return;
+      const res = await api('/api/admin?action=removeLine', 'POST', { name });
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        loadLines();
+        loadUsers();
+        loadStats();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    // 【v7.0.0 新增】清零团队所有成员的已用积分
+    async function resetLineMembersUsage(lineName) {
+      if (!confirm(`确定要清零团队 "${lineName}" 所有成员的已用积分吗？`)) return;
+      const res = await api('/api/admin?action=resetLineMembersUsage', 'POST', { lineName });
+      if (res.ok) {
+        showToast(res.msg || '已清零所有成员积分', 'success');
+        loadLines();
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    // 【v7.4.2 新增】清空团队的号码总提取数
+    async function resetLineCsvExport(lineName) {
+      if (!confirm(`确定要清空团队 "${lineName}" 的号码总提取数吗？\n这将同时清空该团队所有成员的号码提取记录。`)) return;
+      const res = await api('/api/admin?action=resetLineCsvExport', 'POST', { name: lineName });
+      if (res.ok) {
+        showToast(res.msg || '已清空号码总提取数', 'success');
+        loadLines();
+        loadUsers();
+      } else {
+        showToast(res.msg || '操作失败', 'error');
+      }
+    }
+
+    async function loadConfig() {
+      const res = await api('/api/admin?action=config');
+      if (res.ok) {
+        document.getElementById('maintenanceMode').checked = res.config.maintenance;
+        document.getElementById('maintenanceMessage').value = res.config.maintenanceMessage || '';
+        document.getElementById('announcementEnabled').checked = res.config.announcementEnabled;
+        document.getElementById('announcement').value = res.config.announcement || '';
+      }
+    }
+
+    async function saveConfig() {
+      const res = await api('/api/admin?action=setConfig', 'POST', {
+        maintenance: document.getElementById('maintenanceMode').checked,
+        maintenanceMessage: document.getElementById('maintenanceMessage').value,
+        announcementEnabled: document.getElementById('announcementEnabled').checked,
+        announcement: document.getElementById('announcement').value
+      });
+      if (res.ok) {
+        showToast('配置已保存', 'success');
+      }
+    }
+
+    async function kickAllUsers() {
+      if (!confirm('确定要踢出所有用户吗？所有用户需要重新登录。')) return;
+      const res = await api('/api/admin?action=kickAll', 'POST');
+      showToast(res.msg, res.ok ? 'success' : 'error');
+    }
+
+    async function loadVersionControl() {
+      const res = await api('/api/admin?action=versionControl');
+      if (res.ok && res.versionControl) {
+        document.getElementById('versionControlEnabled').checked = res.versionControl.enabled;
+        document.getElementById('versionControlMinVersion').value = res.versionControl.minVersion || '';
+        document.getElementById('versionControlMessage').value = res.versionControl.lockMessage || '';
+        updateVersionControlStatus(res.versionControl);
+      }
+    }
+
+    function updateVersionControlStatus(config) {
+      const statusEl = document.getElementById('versionControlStatus');
+      if (config.enabled && config.minVersion) {
+        statusEl.innerHTML = '✅ <span style="color:#10b981">已启用，最低版本: ' + config.minVersion + '</span>';
+      } else {
+        statusEl.innerHTML = '⚪ <span style="color:#6b7280">未启用</span>';
+      }
+    }
+
+    async function saveVersionControl() {
+      const enabled = document.getElementById('versionControlEnabled').checked;
+      const minVersion = document.getElementById('versionControlMinVersion').value.trim();
+      const lockMessage = document.getElementById('versionControlMessage').value.trim();
+      
+      if (enabled && !minVersion) {
+        showToast('请输入最低允许版本号', 'error');
+        return;
+      }
+      
+      const res = await api('/api/admin?action=setVersionControl', 'POST', {
+        enabled,
+        minVersion,
+        lockMessage: lockMessage || '已更新请找管理员拿最新版本'
+      });
+      
+      if (res.ok) {
+        showToast(res.msg, 'success');
+        updateVersionControlStatus({ enabled, minVersion, lockMessage });
+      } else {
+        showToast(res.msg || '保存失败', 'error');
+      }
+    }
+
+    document.querySelectorAll('.modal').forEach(modal => {
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
+    });
+
+    // 页面加载时检查认证
+    pageInit();
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "tps-helper-backend",
+  "version": "7.14.0",
+  "description": "TPS Search Helper Pro 后端服务 - 集成 Scrape.do 代理 + Cheerio 解析",
+  "main": "api/status.js",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.28.0",
+    "cheerio": "^1.0.0-rc.12"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "TPS Helper Team",
+  "license": "MIT"
+}
